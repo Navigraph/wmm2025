@@ -1,0 +1,27 @@
+name: Renovate / Linear
+
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - edited
+      - closed
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        type: boolean
+        description: Report what would change in Linear, without changing it
+        default: false
+
+jobs:
+  sync:
+    uses: Navigraph/workflows/.github/workflows/renovate-linear-sync.yml@main
+    permissions:
+      pull-requests: read
+    secrets:
+      LINEAR_CLIENT_ID: ${{ secrets.LINEAR_CLIENT_ID }}
+      LINEAR_CLIENT_SECRET: ${{ secrets.LINEAR_CLIENT_SECRET }}
+    with:
+      team: GIS
+      dry_run: ${{ inputs.dry_run || false }}
