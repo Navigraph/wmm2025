@@ -331,7 +331,7 @@ int MAG_robustReadMagModels(char *filename, MAGtype_MagneticModel *(*magneticmod
         {
             if(strncmp(line, "9999", 4) == 0)
                 break;
-            a = sscanf(line, "%d", &n);
+            a = sscanf(line, "%9d", &n);
             if(a == EOF)
                 continue; /* blank line */
             if(a != 1)
@@ -1727,7 +1727,7 @@ int MAG_readMagneticModel(char *filename, MAGtype_MagneticModel * MagneticModel)
             break;
         }
         /* END OF FILE NOT ENCOUNTERED, GET VALUES */
-        icomp = sscanf(c_str, "%d%d%lf%lf%lf%lf", &n, &m, &gnm, &hnm, &dgnm, &dhnm);
+        icomp = sscanf(c_str, "%9d%9d%lf%lf%lf%lf", &n, &m, &gnm, &hnm, &dgnm, &dhnm);
         if(icomp == EOF)
             continue; /* blank line */
         /*
