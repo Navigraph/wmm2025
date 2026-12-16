@@ -1748,6 +1748,13 @@ int MAG_readMagneticModel(char *filename, MAGtype_MagneticModel * MagneticModel)
         MagneticModel->Secular_Var_Coeff_H[index] = dhnm;
     }
 
+    /* A read error or a file cut short before the "9999" end marker means a partial model. */
+    if(!EOF_Flag || ferror(MAG_COF_File))
+    {
+        fclose(MAG_COF_File);
+        MAG_Error(8);
+        return FALSE;
+    }
     fclose(MAG_COF_File);
     return TRUE;
 } /*MAG_readMagneticModel*/
