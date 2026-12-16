@@ -33,6 +33,8 @@
 
 #define _DEGREE_NOT_FOUND (-2)
 #define CALCULATE_NUMTERMS(N)    (N * ( N + 1 ) / 2 + N)
+/* Highest degree accepted from a .COF file; keeps CALCULATE_NUMTERMS far from int overflow. */
+#define MAG_MAX_COF_DEGREE (1000)
 
 /*These error values come from the ISCWSA error model:
  *http://www.copsegrove.com/Pages/MWDGeomagneticModels.aspx

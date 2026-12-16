@@ -322,14 +322,32 @@ int MAG_robustReadMagModels(char *filename, MAGtype_MagneticModel *(*magneticmod
     else if(array_size == 1)
     {
 
-        do
+        /*
+         * Degree discovery. Must accept exactly the lines MAG_readMagneticModel
+         * accepts (same "9999" end marker, blank lines skipped), and caps the
+         * degree so CALCULATE_NUMTERMS cannot overflow int and under-allocate.
+         */
+        while(NULL != fgets(line, MAXLINELENGTH, MODELFILE))
         {
-            if(NULL == fgets(line, MAXLINELENGTH, MODELFILE))
+            if(strncmp(line, "9999", 4) == 0)
                 break;
             a = sscanf(line, "%d", &n);
-            if(n > nMax && (n < 99999 && a == 1 && n > 0))
+            if(a == EOF)
+                continue; /* blank line */
+            if(a != 1)
+                break; /* malformed: MAG_readMagneticModel rejects the file */
+            if(n > MAG_MAX_COF_DEGREE) {
+                fclose(MODELFILE);
+                return 0;
+            }
+            if(n > nMax)
                 nMax = n;
-        } while(n < 99999 && a == 1);
+        }
+        if(nMax < 1) {
+            /* No coefficients: evaluation code assumes at least degree 1. */
+            fclose(MODELFILE);
+            return 0;
+        }
         num_terms = CALCULATE_NUMTERMS(nMax);
         (*magneticmodels)[0] = MAG_AllocateModelMemory(num_terms);
         if((*magneticmodels)[0] == NULL) {
