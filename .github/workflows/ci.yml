@@ -5,6 +5,7 @@ env:
 
 on:
   push:
+    branches: [main]
     paths:
     - "**.py"
     - "**.c"
@@ -15,6 +16,11 @@ on:
     - setup.cfg
     - pyproject.toml
     - .github/workflows/ci.yml
+  # No path filter here: a filtered-out PR would leave required checks pending.
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
 
@@ -22,9 +28,11 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ['3.9', '3.x']
+        python-version: ['3.12', '3.x']
     steps:
     - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@v6
       with:
         python-version: ${{ matrix.python-version }}
@@ -41,6 +49,8 @@ jobs:
     runs-on: macos-latest
     steps:
     - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@v6
       with:
         python-version: '3.x'
@@ -54,6 +64,8 @@ jobs:
     runs-on: windows-latest
     steps:
     - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@v6
       with:
         python-version: '3.x'
