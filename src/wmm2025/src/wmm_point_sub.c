@@ -387,14 +387,15 @@ int wmm_eval_many(const double *glats, const double *glons,
     return EXIT_SUCCESS;
 }
 
-/*
- * Backward-compatible single-shot API. Call wmm_init() with an absolute path
- * first: loading a relative "WMM.COF" would read whatever file sits in the
- * caller's current directory.
- */
+/* Backward-compatible single-shot API (still avoids chdir if path is absolute). */
 int wmmsub(double geolatitude, double geolongitude, double HeightAboveEllipsoid, double yeardecimal,
            double *X, double *Y, double *Z, double *F, double *Decl, double *Incl)
 {
+    if(!g_wmm.ready) {
+        /* Fall back to relative WMM.COF for legacy callers that chdir first. */
+        if(wmm_init("WMM.COF") != EXIT_SUCCESS)
+            return EXIT_FAILURE;
+    }
     return wmm_eval(geolatitude, geolongitude, HeightAboveEllipsoid, yeardecimal,
                     X, Y, Z, F, Decl, Incl);
 }

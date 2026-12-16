@@ -306,14 +306,13 @@ int MAG_robustReadMagneticModel_Large(char *filename, char *filenameSV, MAGtype_
 int MAG_robustReadMagModels(char *filename, MAGtype_MagneticModel *(*magneticmodels)[], int array_size)
 {
     char line[MAXLINELENGTH];
-    int n = 0, nMax = 0, num_terms, a;
+    int n, nMax = 0, num_terms, a;
     FILE *MODELFILE;
     MODELFILE = fopen(filename, "r");
     if(MODELFILE == 0) {
         return 0;
     }
     if (NULL==fgets(line, MAXLINELENGTH, MODELFILE)){
-        fclose(MODELFILE);
         return 0;
     }
     if(line[0] == '%'){
@@ -322,52 +321,22 @@ int MAG_robustReadMagModels(char *filename, MAGtype_MagneticModel *(*magneticmod
     else if(array_size == 1)
     {
 
-        /*
-         * Degree discovery. Must accept exactly the lines MAG_readMagneticModel
-         * accepts (same "9999" end marker, blank lines skipped), and caps the
-         * degree so CALCULATE_NUMTERMS cannot overflow int and under-allocate.
-         */
-        while(NULL != fgets(line, MAXLINELENGTH, MODELFILE))
+        do
         {
-            if(strncmp(line, "9999", 4) == 0)
+            if(NULL == fgets(line, MAXLINELENGTH, MODELFILE))
                 break;
-            a = sscanf(line, "%9d", &n);
-            if(a == EOF)
-                continue; /* blank line */
-            if(a != 1)
-                break; /* malformed: MAG_readMagneticModel rejects the file */
-            if(n > MAG_MAX_COF_DEGREE) {
-                fclose(MODELFILE);
-                return 0;
-            }
-            if(n > nMax)
+            a = sscanf(line, "%d", &n);
+            if(n > nMax && (n < 99999 && a == 1 && n > 0))
                 nMax = n;
-        }
-        if(nMax < 1) {
-            /* No coefficients: evaluation code assumes at least degree 1. */
-            fclose(MODELFILE);
-            return 0;
-        }
+        } while(n < 99999 && a == 1);
         num_terms = CALCULATE_NUMTERMS(nMax);
         (*magneticmodels)[0] = MAG_AllocateModelMemory(num_terms);
-        if((*magneticmodels)[0] == NULL) {
-            fclose(MODELFILE);
-            return 0;
-        }
         (*magneticmodels)[0]->nMax = nMax;
         (*magneticmodels)[0]->nMaxSecVar = nMax;
-        if(!MAG_readMagneticModel(filename, (*magneticmodels)[0])) {
-            MAG_FreeMagneticModelMemory((*magneticmodels)[0]);
-            (*magneticmodels)[0] = NULL;
-            fclose(MODELFILE);
-            return 0;
-        }
+        MAG_readMagneticModel(filename, (*magneticmodels)[0]);
         (*magneticmodels)[0]->CoefficientFileEndDate = (*magneticmodels)[0]->epoch + 5;
 
-    } else {
-        fclose(MODELFILE);
-        return 0;
-    }
+    } else return 0;
     fclose(MODELFILE);
     return 1;
 } /*MAG_robustReadMagModels*/
@@ -1699,14 +1668,8 @@ int MAG_readMagneticModel(char *filename, MAGtype_MagneticModel * MagneticModel)
     MagneticModel->Main_Field_Coeff_G[0] = 0.0;
     MagneticModel->Secular_Var_Coeff_H[0] = 0.0;
     MagneticModel->Secular_Var_Coeff_G[0] = 0.0;
-    /* ModelName is char[32]: bound the %s so a long header cannot overflow it. */
-    if(NULL == fgets(c_str, 80, MAG_COF_File) ||
-       sscanf(c_str, "%lf%31s", &epoch, MagneticModel->ModelName) != 2)
-    {
-        fclose(MAG_COF_File);
-        MAG_Error(8);
-        return FALSE;
-    }
+    fgets(c_str, 80, MAG_COF_File);
+    sscanf(c_str, "%lf%s", &epoch, MagneticModel->ModelName);
     MagneticModel->epoch = epoch;
     while(EOF_Flag == 0)
     {
@@ -1714,7 +1677,6 @@ int MAG_readMagneticModel(char *filename, MAGtype_MagneticModel * MagneticModel)
             break;
         }
         /* CHECK FOR LAST LINE IN FILE */
-        c_new[0] = '\0';
         for(i = 0; i < 4 && (c_str[i] != '\0'); i++)
         {
             c_new[i] = c_str[i];
@@ -1727,34 +1689,17 @@ int MAG_readMagneticModel(char *filename, MAGtype_MagneticModel * MagneticModel)
             break;
         }
         /* END OF FILE NOT ENCOUNTERED, GET VALUES */
-        icomp = sscanf(c_str, "%9d%9d%lf%lf%lf%lf", &n, &m, &gnm, &hnm, &dgnm, &dhnm);
-        if(icomp == EOF)
-            continue; /* blank line */
-        /*
-         * The arrays hold CALCULATE_NUMTERMS(nMax) terms: reject anything
-         * outside them, and fail on a malformed row rather than loading a
-         * model with missing coefficients.
-         */
-        if(icomp != 6 || m < 0 || m > n || n > MagneticModel->nMax)
+        sscanf(c_str, "%d%d%lf%lf%lf%lf", &n, &m, &gnm, &hnm, &dgnm, &dhnm);
+        if(m <= n)
         {
-            fclose(MAG_COF_File);
-            MAG_Error(8);
-            return FALSE;
+            index = (n * (n + 1) / 2 + m);
+            MagneticModel->Main_Field_Coeff_G[index] = gnm;
+            MagneticModel->Secular_Var_Coeff_G[index] = dgnm;
+            MagneticModel->Main_Field_Coeff_H[index] = hnm;
+            MagneticModel->Secular_Var_Coeff_H[index] = dhnm;
         }
-        index = (n * (n + 1) / 2 + m);
-        MagneticModel->Main_Field_Coeff_G[index] = gnm;
-        MagneticModel->Secular_Var_Coeff_G[index] = dgnm;
-        MagneticModel->Main_Field_Coeff_H[index] = hnm;
-        MagneticModel->Secular_Var_Coeff_H[index] = dhnm;
     }
 
-    /* A read error or a file cut short before the "9999" end marker means a partial model. */
-    if(!EOF_Flag || ferror(MAG_COF_File))
-    {
-        fclose(MAG_COF_File);
-        MAG_Error(8);
-        return FALSE;
-    }
     fclose(MAG_COF_File);
     return TRUE;
 } /*MAG_readMagneticModel*/
