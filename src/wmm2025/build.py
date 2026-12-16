@@ -18,12 +18,30 @@ def package_src_dir() -> Path:
         return f.parent
 
 
+def find_cmake() -> str | None:
+    """
+    Locate CMake on PATH, skipping relative PATH entries.
+
+    shutil.which("cmake") alone would, on Windows, look in the current
+    directory first, so importing the package from a folder holding a
+    planted cmake.exe would run it. Passing each absolute PATH directory as
+    part of the command makes which() look only there.
+    """
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        d = d.strip('"')
+        if d and os.path.isabs(d):
+            exe = shutil.which(os.path.join(d, "cmake"))
+            if exe:
+                return exe
+    return None
+
+
 def build():
     """
     attempt to build using CMake
     """
 
-    exe = shutil.which("cmake")
+    exe = find_cmake()
     if not exe:
         raise FileNotFoundError("CMake not available")
 
