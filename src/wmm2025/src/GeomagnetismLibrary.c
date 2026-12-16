@@ -1709,16 +1709,25 @@ int MAG_readMagneticModel(char *filename, MAGtype_MagneticModel * MagneticModel)
             break;
         }
         /* END OF FILE NOT ENCOUNTERED, GET VALUES */
-        /* The arrays hold CALCULATE_NUMTERMS(nMax) terms: reject anything outside them. */
-        if(sscanf(c_str, "%d%d%lf%lf%lf%lf", &n, &m, &gnm, &hnm, &dgnm, &dhnm) == 6 &&
-           m >= 0 && m <= n && n <= MagneticModel->nMax)
+        icomp = sscanf(c_str, "%d%d%lf%lf%lf%lf", &n, &m, &gnm, &hnm, &dgnm, &dhnm);
+        if(icomp == EOF)
+            continue; /* blank line */
+        /*
+         * The arrays hold CALCULATE_NUMTERMS(nMax) terms: reject anything
+         * outside them, and fail on a malformed row rather than loading a
+         * model with missing coefficients.
+         */
+        if(icomp != 6 || m < 0 || m > n || n > MagneticModel->nMax)
         {
-            index = (n * (n + 1) / 2 + m);
-            MagneticModel->Main_Field_Coeff_G[index] = gnm;
-            MagneticModel->Secular_Var_Coeff_G[index] = dgnm;
-            MagneticModel->Main_Field_Coeff_H[index] = hnm;
-            MagneticModel->Secular_Var_Coeff_H[index] = dhnm;
+            fclose(MAG_COF_File);
+            MAG_Error(8);
+            return FALSE;
         }
+        index = (n * (n + 1) / 2 + m);
+        MagneticModel->Main_Field_Coeff_G[index] = gnm;
+        MagneticModel->Secular_Var_Coeff_G[index] = dgnm;
+        MagneticModel->Main_Field_Coeff_H[index] = hnm;
+        MagneticModel->Secular_Var_Coeff_H[index] = dhnm;
     }
 
     fclose(MAG_COF_File);

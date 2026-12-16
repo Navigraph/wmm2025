@@ -6,7 +6,7 @@ env:
 on:
   push:
     branches: [main]
-    paths: &ci-paths
+    paths:
     - "**.py"
     - "**.c"
     - "**.h"
@@ -16,8 +16,8 @@ on:
     - setup.cfg
     - pyproject.toml
     - .github/workflows/ci.yml
+  # No path filter here: a filtered-out PR would leave required checks pending.
   pull_request:
-    paths: *ci-paths
 
 permissions:
   contents: read
